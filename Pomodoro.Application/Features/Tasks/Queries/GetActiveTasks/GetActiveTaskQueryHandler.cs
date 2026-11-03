@@ -24,7 +24,8 @@ public sealed class GetActiveTaskQueryHandler : IRequestHandler<GetActiveTaskQue
         {
             UserId = request.UserId,
             Take = request.Take,
-            Skip = request.Skip
+            Skip = request.Skip,
+            ActiveState = TaskState.Active
             
         });
         var tasksEnumerable = await multiReader.ReadAsync<ToDoTask>();

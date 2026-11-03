@@ -23,7 +23,7 @@ public sealed class CompleteToDoTaskWithSessionCommandHandler : IRequestHandler<
         {
             var task = await _context.GetTaskByIdAsync(command.ToDoTaskId, command.UserId, cancellationToken);
             if (task is null)
-                throw new KeyNotFoundException($"Tasks with ID '{command.ToDoTaskId} was not found");
+                throw new KeyNotFoundException($"Task with ID '{command.ToDoTaskId} was not found");
             task.Complete();
             await _context.SaveChangesAsync(cancellationToken);
             await _mediator.Send(new LogPomodoroSessionCommand(command.ToDoTaskId, command.DurationMinutes){VerifiedUserId = command.UserId}, cancellationToken);

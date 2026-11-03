@@ -1,6 +1,7 @@
 using Mediator;
 using Pomodoro.Application.Common.Interfaces;
-using Pomodoro.Application.Features.Tasks.Commands.IncrementTaskPomodoro;
+using Dapper;
+using Pomodoro.Application.Features.Tasks.Queries;
 using Pomodoro.Domain.Entities;
 
 namespace Pomodoro.Application.Features.Sessions.Commands.LogPomodoroSession;
@@ -21,32 +22,38 @@ public sealed class LogPomodoroSessionCommandHandler : IRequestHandler<LogPomodo
         {
             throw new KeyNotFoundException($"User with ID '{request.VerifiedUserId}' not found.");
         }
-
-        if (request.ToDoTaskId.HasValue)
-        {
-            var taskValid = await _context.TaskExistsForUserAsync(request.ToDoTaskId.Value, request.VerifiedUserId, cancellationToken);
-            if (!taskValid)
-                throw new UnauthorizedAccessException(
-                    "The specified Task does not exist or does not belong to this user");
-        }
-
-        var session = new PomodoroSession(
-                Guid.NewGuid(), 
-                request.VerifiedUserId,
-                request.ToDoTaskId,
-                request.DurationMinutes
-            );
-        _context.AddEntity(session);
-        await _context.SaveChangesAsync(cancellationToken);
-
-        if (request.ToDoTaskId.HasValue)
-        {
-            await _mediator.Send(
-                    new IncrementTaskPomodoroCommand(request.ToDoTaskId.Value, request.VerifiedUserId),
-                    cancellationToken
-                );
-        }
         
-        return session.Id;
+        var session = new PomodoroSession(
+            id: Guid.CreateVersion7(),
+            userId: request.VerifiedUserId,
+            request.ToDoTaskId,
+            request.DurationMinutes
+        );
+        
+        await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            _context.AddEntity(session);
+            if (request.ToDoTaskId.HasValue)
+            {
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("TaskId", request.ToDoTaskId);
+                parameters.Add("UserId", request.VerifiedUserId);
+                    
+                var task = await _context.Connection.QuerySingleOrDefaultAsync<ToDoTask>(TaskQueries.GetTaskById, parameters);
+                if (task is null)
+                    throw new KeyNotFoundException($"Task with ID '{request.ToDoTaskId.Value} was not found");
+                task.IncrementCompletedPomodoros();
+                _context.UpdateEntity(task);
+            }
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return session.Id;
+        }
+        catch (Exception)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 }

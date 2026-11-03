@@ -1,6 +1,5 @@
 using Mediator;
 using Dapper;
-using System.Diagnostics;
 using Pomodoro.Application.Common.Interfaces;
 using Pomodoro.Application.Common.Models;
 using Pomodoro.Application.Features.Sessions.Common;
@@ -22,6 +21,8 @@ public sealed class GetTaskSessionsQueryHandler : IRequestHandler<GetTaskSession
         var parameters = new DynamicParameters();
         parameters.Add("UserId", request.UserId);
         parameters.Add("TaskId", request.TaskId);
+        parameters.Add("Skip", request.Skip);
+        parameters.Add("Take", request.Take);
         SqlMapper.GridReader multiReader = await _context.Connection.QueryMultipleAsync(
             SessionQueries.GetTaskSessionsPaged, parameters);
 
