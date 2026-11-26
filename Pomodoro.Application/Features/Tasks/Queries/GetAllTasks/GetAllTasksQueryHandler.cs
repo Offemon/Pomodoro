@@ -18,26 +18,34 @@ public sealed class GetAllTasksQueryHandler : IRequestHandler<GetAllTasksQuery, 
 
     public async ValueTask<PagedResult<TaskDto>> Handle(GetAllTasksQuery query, CancellationToken cancellationToken)
     {
-        var multiReader = await _context.Connection.QueryMultipleAsync(TaskQueries.GetAllTasksPaged, new
+        await using var multiReader = await _context.Connection.QueryMultipleAsync(TaskQueries.GetAllTasksPaged, new
         {
             UserId = query.UserId,
             Skip = query.Skip,
             Take = query.Take
         });
-        var tasksEnumerable = await multiReader.ReadAsync<ToDoTask>();
-        List<ToDoTask> tasks = tasksEnumerable.ToList();
+        var rows = multiReader.Read<ToDoTask, int, (ToDoTask Task, int CompletedPomodoros)>(
+            func: (task, completedPomodoros) => (task, completedPomodoros),
+            splitOn: "CompletedPomodoros"
+            ).ToList();
         var totalCount = await multiReader.ReadSingleAsync<int>();
-        foreach (ToDoTask task in tasks)
+        var taskDtos = new List<TaskDto>(rows.Count);
+        foreach (var (task, completedPomodoros) in rows)
         {
-            task.SyncState();
-            _context.UpdateEntity(task);
+            var previousState = task.CurrentState;
+            task.SyncState(completedPomodoros);
+            if (task.CurrentState != previousState)
+            {
+                _context.UpdateEntity(task);
+            }
+            taskDtos.Add(task.ToDto(completedPomodoros: completedPomodoros));
         }
 
         if (_context.HasActiveChanges)
         {
             await _context.SaveChangesAsync(cancellationToken);
         }
-        var taskDtos = tasks.Select(t => t.ToDto()).ToList();
+
         return new PagedResult<TaskDto>(
             items: taskDtos,
             totalCount: totalCount,

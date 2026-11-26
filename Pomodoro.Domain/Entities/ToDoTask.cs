@@ -25,7 +25,6 @@ public class ToDoTask : IHasCreatedAt,IHasUpdatedAt
         UserId = userId;
         Title = title;
         Description = description;
-        CompletedPomodoros = 0;
         OriginalEstimatedPomodoros = estimatedPomodoros;
         EstimatedPomodoros = estimatedPomodoros;
         OriginalDueDate = dueDate;
@@ -42,7 +41,6 @@ public class ToDoTask : IHasCreatedAt,IHasUpdatedAt
     public string? Description { get; private set; }
     public int OriginalEstimatedPomodoros { get; private set; }
     public int EstimatedPomodoros { get; private set; }
-    public int CompletedPomodoros { get; private set; }
     public DateTime? OriginalDueDate { get; private set; }
     public DateTime? DueDate { get; private set; }
     public int DueDateDelayCount { get; private set; }
@@ -62,16 +60,7 @@ public class ToDoTask : IHasCreatedAt,IHasUpdatedAt
         CurrentState = TaskState.Completed;
         UpdatedAt = DateTime.UtcNow;
     }
-
-    public void IncrementCompletedPomodoros()
-    {
-        if (CurrentState == TaskState.Completed)
-            throw new InvalidOperationException("Cannot perform operation on completed task");
-        if (CurrentState == TaskState.Abandoned)
-            throw new InvalidOperationException("Cannot perform operation on abandoned task.");
-        CompletedPomodoros++;
-        UpdatedAt = DateTime.UtcNow;
-    }
+    
 
     public void Abandon()
     {
@@ -83,14 +72,14 @@ public class ToDoTask : IHasCreatedAt,IHasUpdatedAt
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void SyncState()
+    public void SyncState(int completedPomodoros)
     {
-        if (CurrentState == TaskState.Active && DueDate.HasValue && CompletedPomodoros > 0)
+        if (CurrentState == TaskState.Active && DueDate.HasValue && DueDate.Value < DateTime.UtcNow && completedPomodoros > 0)
         {
             CurrentState = TaskState.Missed;
             UpdatedAt = DueDate.Value;
         }
-        if (CurrentState == TaskState.Active && DueDate.HasValue && CompletedPomodoros == 0)
+        if (CurrentState == TaskState.Active && DueDate.HasValue && DueDate.Value < DateTime.UtcNow && completedPomodoros == 0)
         {
             CurrentState = TaskState.Abandoned;
             UpdatedAt = DueDate.Value;

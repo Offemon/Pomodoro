@@ -3,6 +3,7 @@ using Pomodoro.Application.Common.Interfaces;
 using Dapper;
 using Pomodoro.Application.Features.Tasks.Queries;
 using Pomodoro.Domain.Entities;
+using Pomodoro.Domain.Enums;
 
 namespace Pomodoro.Application.Features.Sessions.Commands.LogPomodoroSession;
 
@@ -22,38 +23,27 @@ public sealed class LogPomodoroSessionCommandHandler : IRequestHandler<LogPomodo
         {
             throw new KeyNotFoundException($"User with ID '{request.VerifiedUserId}' not found.");
         }
-        
+
+        if (request.ToDoTaskId.HasValue)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("UserId", request.VerifiedUserId);
+            parameters.Add("TaskId", request.ToDoTaskId);
+
+            var task = await _context.Connection.QuerySingleOrDefaultAsync<ToDoTask>(TaskQueries.GetTaskById,parameters);
+            if (task is null)
+                throw new KeyNotFoundException($"Task with ID '{request.ToDoTaskId}' not found.");
+            if (task.CurrentState is TaskState.Completed or TaskState.Abandoned or TaskState.Missed)
+                throw new InvalidOperationException("Cannot log session on a completed, abandoned, or missed state.");
+        }
         var session = new PomodoroSession(
             id: Guid.CreateVersion7(),
             userId: request.VerifiedUserId,
             request.ToDoTaskId,
             request.DurationMinutes
         );
-        
-        await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
-        try
-        {
-            _context.AddEntity(session);
-            if (request.ToDoTaskId.HasValue)
-            {
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("TaskId", request.ToDoTaskId);
-                parameters.Add("UserId", request.VerifiedUserId);
-                    
-                var task = await _context.Connection.QuerySingleOrDefaultAsync<ToDoTask>(TaskQueries.GetTaskById, parameters);
-                if (task is null)
-                    throw new KeyNotFoundException($"Task with ID '{request.ToDoTaskId.Value} was not found");
-                task.IncrementCompletedPomodoros();
-                _context.UpdateEntity(task);
-            }
-            await _context.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return session.Id;
-        }
-        catch (Exception)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
+        _context.AddEntity(session);
+        await _context.SaveChangesAsync(cancellationToken);
+        return session.Id;
     }
 }

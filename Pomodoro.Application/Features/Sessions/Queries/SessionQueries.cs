@@ -4,88 +4,88 @@ public static class SessionQueries
 {
     public const string GetAllSessions = """
         SELECT
-            "Id",
-            "UserId",
-            "ToDoTaskId",
-            "DurationMinutes",
-            "CreatedAt",
-            "CompletedAt"
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId;
+            s."Id",
+            s."UserId",
+            s."ToDoTaskId",
+            s."DurationMinutes",
+            s."CreatedAt",
+            s."CompletedAt"
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId;
         """;
     public const string GetAllSessionsPaged ="""
         SELECT
-            "Id",
-            "UserId",
-            "ToDoTaskId",
-            "DurationMinutes",
-            "CreatedAt",
-            "CompletedAt"
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId
-        ORDER BY "CompletedAt" DESC
+            s."Id",
+            s."UserId",
+            s."ToDoTaskId",
+            s."DurationMinutes",
+            s."CreatedAt",
+            s."CompletedAt"
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId
+        ORDER BY s."CompletedAt" DESC
         LIMIT @Take OFFSET @Skip;
 
         SELECT COUNT(*)
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId;
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId;
         """;
     public const string GetTaskSessions = """
         SELECT
-            "Id",
-            "UserId" AS UserId,
-            "ToDoTaskId" AS ToDoTaskId,
-            "DurationMinutes",
-            "CreatedAt",
-            "CompletedAt"
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId AND "ToDoTaskId" = @TaskId;
+            s."Id",
+            s."UserId",
+            s."ToDoTaskId",
+            s."DurationMinutes",
+            s."CreatedAt",
+            s."CompletedAt"
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId AND s."ToDoTaskId" = @TaskId;
         """;
     public const string GetTaskSessionsPaged ="""
         SELECT
-            "Id",
-            "UserId",
-            "ToDoTaskId",
-            "DurationMinutes",
-            "CreatedAt",
-            "CompletedAt"
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId AND "ToDoTaskId" = @TaskId
-        ORDER BY "CompletedAt" DESC
+            s."Id",
+            s."UserId",
+            s."ToDoTaskId",
+            s."DurationMinutes",
+            s."CreatedAt",
+            s."CompletedAt"
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId AND s."ToDoTaskId" = @TaskId
+        ORDER BY s."CompletedAt" DESC
         LIMIT @Take OFFSET @Skip;
 
         SELECT COUNT(*)
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId AND "ToDoTaskId" = @TaskId;
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId AND s."ToDoTaskId" = @TaskId;
         """;
     public const string GetQuickSessions = """
         SELECT
-            "Id",
-            "UserId",
-            "ToDoTaskId",
-            "DurationMinutes",
-            "CreatedAt",
-            "CompletedAt"
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId AND "ToDoTaskId" IS NULL;
+            s."Id",
+            s."UserId",
+            s."ToDoTaskId",
+            s."DurationMinutes",
+            s."CreatedAt",
+            s."CompletedAt"
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId AND s."ToDoTaskId" IS NULL;
         """;
 
     public const string GetQuickSessionsPaged = """
         SELECT
-            "Id",
-            "UserId",
-            "ToDoTaskId",
-            "DurationMinutes",
-            "CreatedAt",
-            "CompletedAt"
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId AND "ToDoTaskId" IS NULL
-        ORDER BY "CompletedAt" DESC
+            s."Id",
+            s."UserId",
+            s."ToDoTaskId",
+            s."DurationMinutes",
+            s."CreatedAt",
+            s."CompletedAt"
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId AND s."ToDoTaskId" IS NULL
+        ORDER BY s."CompletedAt" DESC
         LIMIT @Take OFFSET @Skip;
 
         SELECT COUNT(*)
-        FROM pomodoro_sessions
-        WHERE "UserId" = @UserId AND "ToDoTaskId" IS NULL;
+        FROM pomodoro_sessions s
+        WHERE s."UserId" = @UserId AND s."ToDoTaskId" IS NULL;
 
         """;
 }

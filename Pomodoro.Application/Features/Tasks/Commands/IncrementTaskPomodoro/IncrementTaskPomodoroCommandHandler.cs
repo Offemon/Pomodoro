@@ -18,7 +18,7 @@ public class IncrementTaskPomodoroCommandHandler : IRequestHandler<IncrementTask
         var task = await _context.GetTaskByIdAsync(request.TaskId, request.UserId, cancellationToken);
         if (task is null)
             throw new KeyNotFoundException($"Task with {request.TaskId} was not found.");
-        task.IncrementCompletedPomodoros();
+        // task.IncrementCompletedPomodoros();
         await _context.SaveChangesAsync(cancellationToken);
         return Unit.Value;
     }

@@ -1,5 +1,8 @@
 using Mediator;
+using Dapper;
 using Pomodoro.Application.Common.Interfaces;
+using Pomodoro.Application.Features.Tasks.Queries;
+using Pomodoro.Domain.Entities;
 
 namespace Pomodoro.Application.Features.Tasks.Commands.DeleteToDoTask;
 
@@ -14,7 +17,10 @@ public class DeleteToDoTaskCommandHandler : IRequestHandler<DeleteToDoTaskComman
 
     public async ValueTask<Unit> Handle(DeleteToDoTaskCommand request, CancellationToken cancellationToken = default)
     {
-        var task = await _context.GetTaskByIdAsync(request.TaskId, request.UserId, cancellationToken);
+        var parameters = new DynamicParameters();
+        parameters.Add("TaskId",request.TaskId);
+        parameters.Add("UserId",request.UserId);
+        var task = await _context.Connection.QuerySingleOrDefaultAsync<ToDoTask>(TaskQueries.GetTaskById, param: parameters);
         if (task is null)
             throw new KeyNotFoundException($"Task with ID '{request.TaskId}' was not found.");
         _context.RemoveEntity(task);

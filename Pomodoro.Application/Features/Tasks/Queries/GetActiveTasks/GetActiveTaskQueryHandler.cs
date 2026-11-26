@@ -20,26 +20,28 @@ public sealed class GetActiveTaskQueryHandler : IRequestHandler<GetActiveTaskQue
 
     public async ValueTask<PagedResult<TaskDto>> Handle(GetActiveTaskQuery request, CancellationToken cancellationToken)
     {
-        SqlMapper.GridReader multiReader = await _context.Connection.QueryMultipleAsync(TaskQueries.GetActiveTasksPaged, new
-        {
-            UserId = request.UserId,
-            Take = request.Take,
-            Skip = request.Skip,
-            ActiveState = TaskState.Active
-            
-        });
-        var tasksEnumerable = await multiReader.ReadAsync<ToDoTask>();
-        List<ToDoTask> tasks = tasksEnumerable.ToList();
-
+        var parameters = new DynamicParameters();
+        parameters.Add("UserId", request.UserId);
+        parameters.Add("Take", request.Take);
+        parameters.Add("Skip", request.Skip);
+        parameters.Add("ActiveState", TaskState.Active);
+        await using SqlMapper.GridReader multiReader = await _context.Connection.QueryMultipleAsync(TaskQueries.GetActiveTasksPaged, param: parameters);
+        var rows = multiReader.Read<ToDoTask, int, (ToDoTask task, int completedPomodoros)>(
+                func: (task, completedPomodoros) => (task, completedPomodoros),
+                splitOn: "CompletedPomodoros"
+            ).ToList();
         int totalCount = await multiReader.ReadSingleAsync<int>();
         var activeTaskDtos = new List<TaskDto>();
-        foreach (ToDoTask task in tasks)
+        foreach (var (task, completedPomodoros) in rows)
         {
-            task.SyncState();
-            if (task.CurrentState == TaskState.Active)
-                activeTaskDtos.Add(task.ToDto());
-            else
+            var previousState = task.CurrentState;
+            task.SyncState(completedPomodoros);
+            if (task.CurrentState != previousState)
+            {
                 _context.UpdateEntity(task);
+            }
+            if (task.CurrentState == TaskState.Active)
+                activeTaskDtos.Add(task.ToDto(completedPomodoros));
         }
 
         if (_context.HasActiveChanges)

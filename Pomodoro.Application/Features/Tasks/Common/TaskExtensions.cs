@@ -4,7 +4,7 @@ namespace Pomodoro.Application.Features.Tasks.Common;
 
 public static class TaskExtensions
 {
-    public static TaskDto ToDto(this ToDoTask entity)
+    public static TaskDto ToDto(this ToDoTask entity, int completedPomodoros)
     {
         return new TaskDto(
             Id: entity.Id,
@@ -13,7 +13,7 @@ public static class TaskExtensions
             CreatedAt: entity.CreatedAt,
             CurrentState: (int)entity.CurrentState,
             EstimatedPomodoros: entity.EstimatedPomodoros,
-            CompletedPomodoros: entity.CompletedPomodoros,
+            CompletedPomodoros: completedPomodoros,
             DueDate: entity.DueDate,
             UpdatedAt: entity.UpdatedAt,
             IsPriority: entity.IsPriority,

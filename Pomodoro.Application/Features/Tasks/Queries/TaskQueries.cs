@@ -6,112 +6,129 @@ public static class TaskQueries
 {
     public const string GetActiveTasks = """
             SELECT
-                "Id",
-                "UserId",
-                "Title",
-                "Description",
-                "CreatedAt",
-                "UpdatedAt",
-                "OriginalEstimatedPomodoros",
-                "EstimatedPomodoros",
-                "OriginalDueDate",
-                "DueDate",
-                "CurrentState",
-                "IsPriority",
-                "EnergyLevel",
-                "ModifyCount"
-            FROM todo_tasks
-            WHERE "UserId" = @UserId AND "CurrentState" = @ActiveState;
+               t."Id",
+               t."UserId",
+               t."Title",
+               t."Description",
+               t."CreatedAt",
+               t."UpdatedAt",
+               t."OriginalEstimatedPomodoros",
+               t."EstimatedPomodoros",
+               t."OriginalDueDate",
+               t."DueDate",
+               t."DueDateDelayCount",
+               t."CurrentState",
+               t."IsPriority",
+               t."EnergyLevel",
+               t."ModifyCount",
+            COUNT(s."Id")::int AS "CompletedPomodoros"
+            FROM todo_tasks t
+            LEFT JOIN pomodoro_sessions s ON s."ToDoTaskId" = t."Id"
+            WHERE t."UserId" = @UserId AND t."CurrentState" = @ActiveState;
         """;
     public const string GetAllTasks = """
             SELECT
-                "Id",
-                "UserId",
-                "Title",
-                "Description",
-                "CreatedAt",
-                "UpdatedAt",
-                "OriginalEstimatedPomodoros",
-                "EstimatedPomodoros",
-                "OriginalDueDate",
-                "DueDate",
-                "CurrentState",
-                "IsPriority",
-                "EnergyLevel",
-                "ModifyCount"
-            FROM todo_tasks
-            WHERE "UserId" = @UserId;
+               t."Id",
+               t."UserId",
+               t."Title",
+               t."Description",
+               t."CreatedAt",
+               t."UpdatedAt",
+               t."OriginalEstimatedPomodoros",
+               t."EstimatedPomodoros",
+               t."OriginalDueDate",
+               t."DueDate",
+               t."DueDateDelayCount",
+               t."CurrentState",
+               t."IsPriority",
+               t."EnergyLevel",
+               t."ModifyCount",
+            COUNT(s."Id")::int AS "CompletedPomodoros"
+            FROM todo_tasks t
+            LEFT JOIN pomodoro_sessions s ON s."ToDoTaskId" = t."Id"
+            WHERE t."UserId" = @UserId;
         """;
 
     public const string GetTaskById = """
               SELECT
-                  "Id",
-                  "UserId",
-                  "Title",
-                  "Description",
-                  "CreatedAt",
-                  "UpdatedAt",
-                  "OriginalEstimatedPomodoros",
-                  "EstimatedPomodoros",
-                  "OriginalDueDate",
-                  "DueDate",
-                  "CurrentState",
-                  "IsPriority",
-                  "EnergyLevel",
-                  "ModifyCount"
-              FROM todo_tasks
-              WHERE "UserId" = @UserId AND "Id" = @TaskId;
+                 t."Id",
+                 t."UserId",
+                 t."Title",
+                 t."Description",
+                 t."CreatedAt",
+                 t."UpdatedAt",
+                 t."OriginalEstimatedPomodoros",
+                 t."EstimatedPomodoros",
+                 t."OriginalDueDate",
+                 t."DueDate",
+                 t."DueDateDelayCount",
+                 t."CurrentState",
+                 t."IsPriority",
+                 t."EnergyLevel",
+                 t."ModifyCount",
+              COUNT(s."Id")::int AS "CompletedPomodoros"
+              FROM todo_tasks t
+              LEFT JOIN pomodoro_sessions s ON s."ToDoTaskId" = t."Id"
+              WHERE t."UserId" = @UserId AND t."Id" = @TaskId;
           """;
 
     public const string GetActiveTasksPaged = """
                 SELECT
-                    "Id",
-                    "UserId",
-                    "Title",
-                    "Description",
-                    "CreatedAt",
-                    "UpdatedAt",
-                    "OriginalEstimatedPomodoros",
-                    "EstimatedPomodoros",
-                    "OriginalDueDate",
-                    "DueDate",
-                    "CurrentState",
-                    "IsPriority",
-                    "EnergyLevel",
-                    "ModifyCount"
-                FROM todo_tasks
-                WHERE "UserId" = @UserId AND "CurrentState" = @ActiveState
-                ORDER BY "CreatedAt" DESC
+                   t."Id",
+                   t."UserId",
+                   t."Title",
+                   t."Description",
+                   t."CreatedAt",
+                   t."UpdatedAt",
+                   t."OriginalEstimatedPomodoros",
+                   t."EstimatedPomodoros",
+                   t."OriginalDueDate",
+                   t."DueDate",
+                   t."DueDateDelayCount",
+                   t."CurrentState",
+                   t."IsPriority",
+                   t."EnergyLevel",
+                   t."ModifyCount",
+                COUNT(s."Id")::int AS "CompletedPomodoros"
+                FROM todo_tasks t
+                LEFT JOIN pomodoro_sessions s ON s."ToDoTaskId" = t."Id"
+                WHERE t."UserId" = @UserId AND t."CurrentState" = @ActiveState
+                GROUP BY t."Id"
+                ORDER BY t."CreatedAt" DESC
                 LIMIT @Take OFFSET @Skip;
 
                 SELECT COUNT(*)
-                FROM todo_tasks
-                WHERE "UserId" = @UserId;
+                FROM todo_tasks t
+                WHERE t."UserId" = @UserId;
             """;
     public const string GetAllTasksPaged = """
                 SELECT
-                   "Id",
-                   "UserId",
-                   "Title",
-                   "Description",
-                   "CreatedAt",
-                   "UpdatedAt",
-                   "OriginalEstimatedPomodoros",
-                   "EstimatedPomodoros",
-                   "OriginalDueDate",
-                   "DueDate",
-                   "CurrentState",
-                   "IsPriority",
-                   "EnergyLevel",
-                   "ModifyCount"
-                FROM todo_tasks
-                WHERE "UserId" = @UserId
-                ORDER BY "CreatedAt" DESC
+                   t."Id",
+                   t."UserId",
+                   t."Title",
+                   t."Description",
+                   t."CreatedAt",
+                   t."UpdatedAt",
+                   t."OriginalEstimatedPomodoros",
+                   t."EstimatedPomodoros",
+                   t."OriginalDueDate",
+                   t."DueDate",
+                   t."DueDateDelayCount",
+                   t."CurrentState",
+                   t."IsPriority",
+                   t."EnergyLevel",
+                   t."ModifyCount",
+                COUNT(s."Id")::int AS "CompletedPomodoros"
+                FROM todo_tasks t
+                LEFT JOIN pomodoro_sessions s ON s."ToDoTaskId" = t."Id"
+                WHERE t."UserId" = @UserId
+                GROUP BY t."Id"
+                ORDER BY t."CreatedAt" DESC
                 LIMIT @Take OFFSET @Skip;
 
                 SELECT COUNT(*)
-                FROM todo_tasks
-                WHERE "UserId" = @UserId;
+                FROM todo_tasks t
+                WHERE t."UserId" = @UserId;
             """;
     
 }

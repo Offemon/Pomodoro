@@ -17,13 +17,26 @@ public sealed class GetTaskQueryHandler : IRequestHandler<GetTaskQuery, TaskDto>
 
     public async ValueTask<TaskDto> Handle(GetTaskQuery query, CancellationToken cancellationToken)
     {
-        var task = await _context.Connection.QuerySingleOrDefaultAsync<ToDoTask>(TaskQueries.GetTaskById, new
-        {
-            UserId = query.UserId,
-            TaskId = query.Id
-        });
+        var parameters = new DynamicParameters();
+        parameters.Add("UserId",query.UserId);
+        parameters.Add("TaskId", query.Id);
+        var row = await _context.Connection.QueryAsync<ToDoTask, int, (ToDoTask Task, int completedPomodoros)>(
+                sql: TaskQueries.GetTaskById,
+                map: (task, completedPomodoros) => (task, completedPomodoros),
+                param: parameters,
+                splitOn: "CompletedPomodoros"
+            );
+        var (task, completedPomodoros) = row.SingleOrDefault();
         if (task is null)
             throw new KeyNotFoundException($"Task of id:{query.Id} was not found.");
-        return task.ToDto();
+        var previousState = task.CurrentState;
+        task.SyncState(completedPomodoros);
+        if (task.CurrentState != previousState)
+        {
+            _context.UpdateEntity(task);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        var taskDto = task.ToDto(completedPomodoros);
+        return taskDto;
     }
 }

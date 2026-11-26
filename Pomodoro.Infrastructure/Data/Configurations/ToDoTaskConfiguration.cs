@@ -23,8 +23,6 @@ public class ToDoTaskConfiguration : IEntityTypeConfiguration<ToDoTask>
             .IsRequired();
         builder.Property(t => t.EstimatedPomodoros)
             .IsRequired();
-        builder.Property(t => t.CompletedPomodoros)
-            .IsRequired();
         builder.Property(t => t.OriginalDueDate);
         builder.HasIndex(t => t.DueDate);
         builder.Property(t => t.DueDate);

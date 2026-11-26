@@ -17,12 +17,11 @@ public sealed class GetAllSessionsQueryHandler : IRequestHandler<GetAllSessionsQ
     }
     public async ValueTask<PagedResult<SessionDto>> Handle(GetAllSessionsQuery request, CancellationToken cancellationToken)
     {
-        SqlMapper.GridReader multiReader = await _context.Connection.QueryMultipleAsync(SessionQueries.GetAllSessionsPaged, new
-        {
-            UserId = request.UserId,
-            Take = request.Take,
-            Skip = request.Skip
-        });
+        var parameters = new DynamicParameters();
+        parameters.Add("UserId",request.UserId);
+        parameters.Add("Take",request.Take);
+        parameters.Add("Skip",request.Skip);
+        SqlMapper.GridReader multiReader = await _context.Connection.QueryMultipleAsync(SessionQueries.GetAllSessionsPaged, param: parameters);
         var sessionsEnumerable = await multiReader.ReadAsync<PomodoroSession>();
         var sessions = sessionsEnumerable.ToList();
         List<SessionDto> sessionDtos = new List<SessionDto>();

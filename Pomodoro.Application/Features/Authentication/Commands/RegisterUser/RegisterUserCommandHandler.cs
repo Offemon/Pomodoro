@@ -1,5 +1,7 @@
 using Mediator;
+using Dapper;
 using Pomodoro.Application.Common.Interfaces;
+using Pomodoro.Application.Features.Authentication.Queries;
 using Pomodoro.Domain.Entities;
 
 namespace Pomodoro.Application.Features.Authentication.Commands.RegisterUser;
@@ -15,7 +17,9 @@ public sealed class RegisterUserCommandHandler : IRequestHandler<RegisterUserCom
     }
     public async ValueTask<Guid> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
-        var isEmailUnique = await _context.IsEmailUniqueAsync(request.Email);
+        var parameters = new DynamicParameters();
+        parameters.Add("Email", request.Email);
+        var isEmailUnique = await _context.Connection.ExecuteScalarAsync<bool>(AuthQueries.EmailExists, param: parameters);
         if (!isEmailUnique)
         {
             throw new InvalidOperationException($"A user with the email '{request.Email}' already exists.");
